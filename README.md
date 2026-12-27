@@ -20,7 +20,21 @@ When Claude Code hits its usage limit, open Codex, Cursor, Gemini CLI, or Antigr
 
 ## Demo
 
-> Demo video and screenshots coming soon under `docs/`.
+<p align="center">
+  <img src="docs/demo.gif" alt="Solo-Mem unified dashboard and Blind Spot Finder walkthrough" width="100%" />
+</p>
+
+<p align="center">
+  <a href="docs/demo.mp4">Download full HD walkthrough (MP4)</a>
+</p>
+
+| Overview & Connected Agents | Memory, ~300-Token Briefs & Hybrid Search |
+| :---: | :---: |
+| ![Solo-Mem Overview](docs/screenshots/overview.png) | ![Solo-Mem Memory and Topics](docs/screenshots/memory.png) |
+| **Blind Spot Finder (BYOK Daily Insights)** | **One-Prompt Agent Setup** |
+| ![Blind Spot Finder](docs/screenshots/blindspot.png) | ![Agent Setup](docs/screenshots/agent-setup.png) |
+
+<sub>Screenshots captured from a synthetic demo environment (`ONEMEMORY_HOME` sandbox) — zero personal chat data.</sub>
 
 ---
 
