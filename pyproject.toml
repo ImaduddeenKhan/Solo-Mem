@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "onememory"
+version = "0.1.0"
+description = "One local memory shared by Claude Code, Codex, Cursor, Gemini CLI and more."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "ImaduddeenKhan" }]
+keywords = ["mcp", "ai-agents", "memory", "claude-code", "codex", "cursor", "gemini-cli", "sqlite"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries :: Application Frameworks",
+]
+dependencies = [
+    "mcp>=1.2",
+    "typer>=0.12",
+    "rich>=13",
+    "watchdog>=4",
+    "numpy>=1.26",
+    "sqlite-vec>=0.1.6",
+    "fastembed>=0.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/ImaduddeenKhan/Solo-Mem"
+Repository = "https://github.com/ImaduddeenKhan/Solo-Mem"
+Issues = "https://github.com/ImaduddeenKhan/Solo-Mem/issues"
+
+[project.scripts]
+onememory = "onememory.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["onememory*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
