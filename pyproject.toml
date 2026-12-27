@@ -46,5 +46,8 @@ onememory = "onememory.cli:app"
 [tool.setuptools.packages.find]
 include = ["onememory*"]
 
+[tool.setuptools.package-data]
+onememory = ["ui/*.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

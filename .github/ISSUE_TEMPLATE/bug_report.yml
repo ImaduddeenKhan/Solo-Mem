@@ -1,0 +1,38 @@
+name: Bug Report
+description: Report something broken in Solo-Mem or Blind Spot Finder
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting a bug! Please do **not** paste real API keys or private chat transcripts.
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python & Install Method
+      placeholder: "e.g. Python 3.12 via uv tool install"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Run onememory setup\n2. Open Cursor..."
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `onememory doctor`
+      render: text
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual behavior
+    validations:
+      required: true

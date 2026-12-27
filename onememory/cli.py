@@ -15,7 +15,9 @@ from rich.table import Table
 
 app = typer.Typer(help="ONE MEMORY: one shared memory for all your AI agents.", no_args_is_help=True)
 topics_app = typer.Typer(help="See, merge and rename topics.", invoke_without_command=True)
+blindspot_app = typer.Typer(help="Daily Blind Spot Finder analysis using your own LLM API key.", invoke_without_command=True)
 app.add_typer(topics_app, name="topics")
+app.add_typer(blindspot_app, name="blindspot")
 console = Console()
 
 
@@ -504,6 +506,112 @@ def topics_suggest() -> None:
     s = _store()
     n = refresh_suggestions(s, force=True)
     console.print(f"{n} new question(s). Answer with: onememory topics ask")
+
+
+@app.command()
+def ui(
+    port: int = typer.Option(4747, help="Local port for the unified dashboard."),
+    no_browser: bool = typer.Option(False, "--no-browser", help="Do not auto-open the browser."),
+) -> None:
+    """Launch the unified Solo-Mem + Blind Spot Finder local web dashboard."""
+    from onememory.dashboard import serve as serve_ui
+
+    console.print(f"[bold green]Solo-Mem dashboard:[/bold green] http://127.0.0.1:{port} (Ctrl+C to stop)")
+    serve_ui(port=port, open_browser=not no_browser)
+
+
+# ---------------------------------------------------------------------- blind spot finder
+@blindspot_app.callback()
+def blindspot_default(ctx: typer.Context) -> None:
+    """Show Blind Spot Finder configuration and recent report count."""
+    if ctx.invoked_subcommand:
+        return
+    from onememory.blindspot import public_config
+
+    cfg = public_config()
+    console.print(f"  provider: {cfg['provider']}")
+    console.print(f"     model: {cfg['model']}")
+    console.print(f"   api key: {cfg['key_preview'] or '(not set)'}")
+    console.print(f"auto daily: {cfg['auto_daily']}")
+    console.print(f"   reports: {len(_store().list_blindspot_reports(100))}")
+    console.print("[dim]Run `onememory ui` for the full dashboard or `onememory blindspot run --days 1`.[/dim]")
+
+
+@blindspot_app.command("config")
+def blindspot_config(
+    provider: Optional[str] = typer.Option(None, help="gemini | groq | openrouter | openai | anthropic | ollama | custom"),
+    model: Optional[str] = typer.Option(None, help="Model name"),
+    api_key: Optional[str] = typer.Option(None, "--api-key", help="API key (stored locally in ~/.onememory/blindspot.json)"),
+    base_url: Optional[str] = typer.Option(None, "--base-url", help="Custom OpenAI-compatible base URL"),
+    auto_daily: Optional[bool] = typer.Option(None, "--auto-daily/--no-auto-daily", help="Auto-generate a daily summary while the dashboard runs."),
+    clear_key: bool = typer.Option(False, "--clear-key", help="Remove saved API key."),
+) -> None:
+    """Configure your BYOK LLM provider for Blind Spot Finder."""
+    from onememory.blindspot import public_config, save_config
+
+    updates = {}
+    if provider is not None:
+        updates["provider"] = provider
+    if model is not None:
+        updates["model"] = model
+    if api_key is not None:
+        updates["api_key"] = api_key
+    if base_url is not None:
+        updates["base_url"] = base_url
+    if auto_daily is not None:
+        updates["auto_daily"] = auto_daily
+    if clear_key:
+        updates["clear_api_key"] = True
+    if updates:
+        save_config(updates)
+    cfg = public_config()
+    console.print(f"Saved: {cfg['provider']} / {cfg['model']} (key: {cfg['key_preview'] or 'none'}, auto_daily: {cfg['auto_daily']})")
+
+
+@blindspot_app.command("run")
+def blindspot_run(days: int = typer.Option(1, help="Days of conversations to analyze (1 = daily summary).")) -> None:
+    """Run Blind Spot Finder over your recent Solo-Mem conversations."""
+    from onememory.blindspot import run_analysis
+
+    s = _store()
+    try:
+        with console.status(f"Analyzing last {days} day(s) of conversations..."):
+            report = run_analysis(s, days=days)
+    except Exception as exc:
+        console.print(f"[red]{exc}[/red]")
+        raise typer.Exit(1)
+    summary = report["summary"]
+    console.print(f"\n[bold]Blind Spot Report #{report['id']}[/bold] ({report['window_start']} -> {report['window_end']})")
+    console.print(summary.get("executive_summary", ""))
+    if summary.get("best_finds"):
+        console.print("\n[bold green]Best Finds:[/bold green]")
+        for b in summary["best_finds"]:
+            console.print(f"- {b.get('title')}: {b.get('insight')}")
+    if summary.get("blind_spots"):
+        console.print("\n[bold yellow]Blind Spots:[/bold yellow]")
+        for b in summary["blind_spots"]:
+            console.print(f"- [{b.get('severity', 'low')}] {b.get('title')}: {b.get('description')}")
+
+
+@blindspot_app.command("history")
+def blindspot_history(limit: int = 10) -> None:
+    """List past Blind Spot Finder summaries."""
+    from onememory.blindspot import format_report_row
+
+    rows = [format_report_row(r) for r in _store().list_blindspot_reports(limit)]
+    if not rows:
+        console.print("No reports yet. Run `onememory blindspot run`.")
+        return
+    table = Table("#", "Window", "Provider", "Chats", "Summary")
+    for r in rows:
+        table.add_row(
+            str(r["id"]),
+            f"{r['window_start']} -> {r['window_end']}",
+            f"{r['provider']}/{r['model']}",
+            str(r["session_count"]),
+            str(r["summary"].get("executive_summary", ""))[:70],
+        )
+    console.print(table)
 
 
 @app.command()

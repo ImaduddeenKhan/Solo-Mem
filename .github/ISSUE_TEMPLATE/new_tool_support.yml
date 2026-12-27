@@ -1,0 +1,22 @@
+name: Request New AI Tool Support
+description: Request MCP installer or chat-history reader support for another AI agent
+title: "[Tool Support]: "
+labels: ["tool-support"]
+body:
+  - type: input
+    id: tool
+    attributes:
+      label: AI Tool Name & Website
+      placeholder: "e.g. OpenCode / Cline / Roo Code / Zed AI"
+    validations:
+      required: true
+  - type: textarea
+    id: config_path
+    attributes:
+      label: MCP Config File Location & Format (JSON/TOML)
+      placeholder: "e.g. ~/.config/tool/mcp.json"
+  - type: textarea
+    id: chat_path
+    attributes:
+      label: Local Chat History Location & Format (if any)
+      placeholder: "e.g. ~/.tool/sessions/*.jsonl"

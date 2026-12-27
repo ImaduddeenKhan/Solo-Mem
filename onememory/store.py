@@ -124,6 +124,19 @@ CREATE TABLE IF NOT EXISTS ingest_state (
     mtime REAL NOT NULL DEFAULT 0,
     session_id TEXT
 );
+
+CREATE TABLE IF NOT EXISTS blind_spots (
+    id INTEGER PRIMARY KEY,
+    window_start TEXT NOT NULL,
+    window_end TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    model TEXT NOT NULL,
+    session_count INTEGER NOT NULL DEFAULT 0,
+    message_count INTEGER NOT NULL DEFAULT 0,
+    summary_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS blind_spots_created ON blind_spots(created_at);
 """
 
 
@@ -683,6 +696,76 @@ class Store:
             (path, offset, size, mtime, session_id),
         )
 
+    # ---------------------------------------------------------------- blind spots
+    def recent_activity(
+        self, since_iso: str, limit_sessions: int = 30, limit_msgs: int = 16
+    ) -> tuple[list[dict], list[sqlite3.Row]]:
+        """Return recent sessions (with sample messages) and saved facts since `since_iso`."""
+        sessions = self.q(
+            "SELECT s.*, t.name AS topic_name FROM sessions s "
+            "LEFT JOIN topics t ON t.id=s.topic_id "
+            "WHERE s.updated_at >= ? ORDER BY s.updated_at DESC LIMIT ?",
+            (since_iso, limit_sessions),
+        )
+        out_sessions: list[dict] = []
+        for s in sessions:
+            msgs = self.q(
+                "SELECT role, text, ts FROM messages WHERE session_id=? ORDER BY id DESC LIMIT ?",
+                (s["id"], limit_msgs),
+            )
+            out_sessions.append(
+                {
+                    "id": s["id"],
+                    "tool": s["tool"],
+                    "topic": s["topic_name"] or "untitled",
+                    "title": s["title"] or "",
+                    "updated_at": s["updated_at"] or "",
+                    "message_count": s["message_count"],
+                    "messages": [
+                        {"role": m["role"], "text": m["text"], "ts": m["ts"] or ""}
+                        for m in reversed(msgs)
+                    ],
+                }
+            )
+        facts = self.q(
+            "SELECT f.id, f.kind, f.text, f.created_at, t.name AS topic_name "
+            "FROM facts f LEFT JOIN topics t ON t.id=f.topic_id "
+            "WHERE f.status='active' AND f.created_at >= ? ORDER BY f.created_at DESC LIMIT 80",
+            (since_iso,),
+        )
+        return out_sessions, facts
+
+    def save_blindspot_report(
+        self,
+        window_start: str,
+        window_end: str,
+        provider: str,
+        model: str,
+        session_count: int,
+        message_count: int,
+        summary_json: str,
+    ) -> int:
+        ts = now()
+        cur = self.x(
+            "INSERT INTO blind_spots(window_start, window_end, provider, model, "
+            "session_count, message_count, summary_json, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (window_start, window_end, provider, model, session_count, message_count, summary_json, ts),
+        )
+        return int(cur.lastrowid)
+
+    def list_blindspot_reports(self, limit: int = 20) -> list[sqlite3.Row]:
+        return self.q(
+            "SELECT * FROM blind_spots ORDER BY id DESC LIMIT ?", (limit,)
+        )
+
+    def get_blindspot_report(self, report_id: int) -> sqlite3.Row | None:
+        return self.one("SELECT * FROM blind_spots WHERE id=?", (report_id,))
+
+    def delete_blindspot_report(self, report_id: int) -> bool:
+        cur = self.x("DELETE FROM blind_spots WHERE id=?", (report_id,))
+        return cur.rowcount > 0
+
     def stats(self) -> dict:
         def count(sql: str) -> int:
             return self.one(sql)[0]
@@ -696,6 +779,7 @@ class Store:
             "messages": count("SELECT COUNT(*) FROM messages"),
             "chunks": count("SELECT COUNT(*) FROM chunks"),
             "pending_questions": count("SELECT COUNT(*) FROM suggestions WHERE status='pending'"),
+            "blind_spot_reports": count("SELECT COUNT(*) FROM blind_spots"),
             "vector_index": "sqlite-vec" if self.has_vec else "numpy",
             "embedder": self.get_meta("embedder") or "(not used yet)",
         }

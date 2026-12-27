@@ -1,0 +1,40 @@
+# Solo-Mem (onememory)
+
+> One local SQLite memory shared across all AI coding agents (Claude Code, Codex, Cursor, Gemini CLI, Antigravity, Claude Desktop, Windsurf), plus a built-in BYOK Blind Spot Finder and unified local web dashboard.
+
+Repository: https://github.com/ImaduddeenKhan/Solo-Mem
+License: MIT
+Python: >=3.11
+
+## Quick Install for Users & AI Agents
+
+- Install with uv: `uv tool install git+https://github.com/ImaduddeenKhan/Solo-Mem.git`
+- Install with pipx: `pipx install git+https://github.com/ImaduddeenKhan/Solo-Mem.git`
+- Connect agents & index history: `onememory setup`
+- Health check: `onememory doctor`
+- Launch unified dashboard (Memory + Blind Spot Finder): `onememory ui`
+- Run daily blind spot summary: `onememory blindspot run --days 1`
+
+## Key Files
+
+- [README.md](https://github.com/ImaduddeenKhan/Solo-Mem/blob/main/README.md): User overview, Mermaid architecture diagram, copy-paste agent setup prompt, CLI reference, supported tools, and roadmap.
+- [AGENTS.md](https://github.com/ImaduddeenKhan/Solo-Mem/blob/main/AGENTS.md): Command-first setup, test commands, architecture map, and invariants for AI agents.
+- [CONTRIBUTING.md](https://github.com/ImaduddeenKhan/Solo-Mem/blob/main/CONTRIBUTING.md): How to add support for new AI tools or chat readers.
+- [SECURITY.md](https://github.com/ImaduddeenKhan/Solo-Mem/blob/main/SECURITY.md): Local-first privacy guarantees, secret redaction, folder ignore list, and vulnerability reporting.
+- [CODE_OF_CONDUCT.md](https://github.com/ImaduddeenKhan/Solo-Mem/blob/main/CODE_OF_CONDUCT.md): Contributor Covenant v2.1.
+
+## MCP Tools
+
+- `get_context(cwd, hint, budget_tokens)` — ~300-token brief of goal, scope, next, done, last activity
+- `save_memory(text, kind, cwd, topic_id, replaces_id)` — save goal/scope/next/done/decision/fact/note
+- `forget_memory(fact_id)` — archive a wrong or outdated memory
+- `search_memory(query, cwd, all_topics, limit)` — hybrid FTS5 + vector search
+- `list_topics(limit)` — list projects/topics newest first
+- `link_topic(topic_id, cwd)` — merge current folder into an existing topic
+- `answer_question(question_id, same)` — resolve "same work?" merge prompt
+- `get_raw(session_id, last)` — fetch raw transcript messages on demand
+- `rename_topic(topic_id, name)` — rename a topic
+
+## Blind Spot Finder (BYOK)
+
+Supports Google Gemini (free tier), Groq (free tier), OpenRouter (free/paid), OpenAI, Anthropic Claude, Ollama (100% local & free), and any OpenAI-compatible base URL. API keys stay strictly local in `~/.onememory/blindspot.json`.
